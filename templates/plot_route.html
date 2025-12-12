@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+{% block title %}Plot Route — SmartBus{% endblock %}
+
+{% block head %}
+<style>
+  #map { height: calc(75vh - 20px); border-radius:6px; }
+  .controls-row { gap:10px; align-items:center; }
+  .small-muted { color:#666; font-size:0.9rem; }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="card shadow-sm">
+  <div class="card-body">
+    <div class="d-flex mb-2 controls-row">
+      <input id="routeInput" class="form-control form-control-sm me-2" type="number" placeholder="Route ID" value="{{ route_id }}" style="width:150px;">
+      <button id="loadBtn" class="btn btn-primary btn-sm me-2">Load Route</button>
+      <button id="etaAiBtn" class="btn btn-outline-success btn-sm me-2">AI ETA</button>
+      <button id="centerBtn" class="btn btn-outline-secondary btn-sm me-auto">Center Map</button>
+      <div>
+        <span id="status" class="small-muted"></span>
+        <div id="etaAiOut" class="small-muted ms-3"></div>
+      </div>
+    </div>
+
+    <div id="map" class="map-card"></div>
+
+    <div class="mt-3 small text-muted">
+      Use Admin → Add Route to create routes with stops. For live tracking, admin can push locations.
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block scripts %}
+<script>
+const defaultCenter = [23.2599, 77.4126];
+const map = L.map('map').setView(defaultCenter, 13);
+L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png',{ maxZoom:19 }).addTo(map);
+
+let polyline = null;
+let routeMarkers = [];
+
+function clearMap(){
+  if(polyline) { map.removeLayer(polyline); polyline = null; }
+  routeMarkers.forEach(m => map.removeLayer(m));
+  routeMarkers = [];
+  document.getElementById('status').textContent = '';
+  document.getElementById('etaAiOut').textContent = '';
+}
+
+// load route and plot
+async function loadRouteById(routeId){
+  clearMap();
+  if(!routeId){ document.getElementById('status').textContent = 'Enter a valid Route ID.'; return; }
+  document.getElementById('status').textContent = 'Loading...';
+
+  try {
+    const res = await fetch(`/api/route/${routeId}`, { cache:'no-store' });
+    if(!res.ok){ document.getElementById('status').textContent = 'Route not found.'; return; }
+    const data = await res.json();
+    const stops = data.stops || [];
+    if(!stops.length){ document.getElementById('status').textContent = 'No stops available.'; return; }
+
+    const latlngs = stops.map(s => [parseFloat(s.lat), parseFloat(s.lng)]);
+    polyline = L.polyline(latlngs, { color:'#2b8cbe', weight:5 }).addTo(map);
+    map.fitBounds(polyline.getBounds(), { padding:[20,20] });
+
+    stops.forEach(s => {
+      const m = L.marker([s.lat, s.lng]).addTo(map).bindPopup(`<b>${s.order}. ${s.name}</b>`);
+      routeMarkers.push(m);
+    });
+
+    document.getElementById('status').textContent = (data.route_name ? data.route_name + ' — ' : '') + `${stops.length} stops loaded`;
+  } catch(e){
+    console.error(e);
+    document.getElementById('status').textContent = 'Network error';
+  }
+}
+
+document.getElementById('loadBtn').addEventListener('click', ()=> loadRouteById(document.getElementById('routeInput').value));
+document.getElementById('centerBtn').addEventListener('click', ()=> map.setView(defaultCenter, 13));
+
+// AI ETA button
+document.getElementById('etaAiBtn').addEventListener('click', async ()=>{
+  const rid = document.getElementById('routeInput').value;
+  if(!rid) return alert('Enter route id');
+  const res = await fetch(`/api/eta_ml/${rid}`);
+  const data = await res.json();
+  if(data.eta_minutes_ml) document.getElementById('etaAiOut').textContent = `AI ETA: ${data.eta_minutes_ml} minutes`;
+  else document.getElementById('etaAiOut').textContent = data.error || 'Could not compute';
+});
+
+(function(){ const initial = document.getElementById('routeInput').value; if(initial) loadRouteById(initial); })();
+</script>
+
+<!-- Live tracking script (single block) -->
+<script>
+const busIcon = L.icon({ iconUrl: 'https://cdn-icons-png.flaticon.com/512/61/61345.png', iconSize:[30,30], iconAnchor:[15,15] });
+const busMarkers = {};
+
+function ensurePopupText(marker,id,ts){
+  const t = ts ? ` — ${new Date(ts).toLocaleTimeString()}` : '';
+  if(marker.getPopup()) marker.getPopup().setContent(`Bus ${id}${t}`); else marker.bindPopup(`Bus ${id}${t}`);
+}
+function updateLivePositions(data){
+  data.forEach(b=>{
+    const id = String(b.bus_id);
+    const lat = parseFloat(b.lat), lng = parseFloat(b.lng);
+    if(busMarkers[id]) { busMarkers[id].setLatLng([lat,lng]); ensurePopupText(busMarkers[id], id, b.ts); }
+    else { const m = L.marker([lat,lng], {icon:busIcon}).addTo(map); ensurePopupText(m,id,b.ts); busMarkers[id]=m; }
+  });
+}
+async function pollLive(){ try{ const res = await fetch('/api/live',{cache:'no-store'}); if(!res.ok) return; const json = await res.json(); updateLivePositions(json);}catch(e){ console.warn('live poll',e); } }
+let lp=null; function startLive(interval=5000){ if(lp) clearInterval(lp); pollLive(); lp=setInterval(pollLive, interval); } startLive(5000);
+</script>
+{% endblock %}

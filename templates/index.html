@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Smart Bus System{% endblock %}
+
+{% block content %}
+<div class="row mb-4">
+  <div class="col-md-12 text-center">
+    <h2 class="fw-bold">Smart Public Transport Management System</h2>
+    <p class="text-muted">Real-time Tracking · Route Visualization · AI ETA Prediction</p>
+  </div>
+</div>
+
+<div class="row g-4">
+
+  <div class="col-md-3">
+    <a href="{{ url_for('main.search') }}" class="text-decoration-none">
+      <div class="card shadow-sm h-100 action-card">
+        <div class="card-body text-center">
+          <i class="bi bi-search fs-1 text-primary"></i>
+          <h5 class="mt-3">Search Routes</h5>
+          <p class="text-muted small">Find buses between any two locations.</p>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-3">
+    <a href="{{ url_for('main.plot_route_page') }}" class="text-decoration-none">
+      <div class="card shadow-sm h-100 action-card">
+        <div class="card-body text-center">
+          <i class="bi bi-map fs-1 text-success"></i>
+          <h5 class="mt-3">Plot Route</h5>
+          <p class="text-muted small">Visualize the entire route with stops.</p>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-3">
+    <a href="{{ url_for('admin.list_routes') }}" class="text-decoration-none">
+      <div class="card shadow-sm h-100 action-card">
+        <div class="card-body text-center">
+          <i class="bi bi-gear fs-1 text-warning"></i>
+          <h5 class="mt-3">Admin Panel</h5>
+          <p class="text-muted small">Manage buses, routes, schedules.</p>
+        </div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-3">
+    <a href="{{ url_for('main.plot_route_page') }}" class="text-decoration-none">
+      <div class="card shadow-sm h-100 action-card">
+        <div class="card-body text-center">
+          <i class="bi bi-bus-front fs-1 text-danger"></i>
+          <h5 class="mt-3">Live Tracking</h5>
+          <p class="text-muted small">Track buses in real time.</p>
+        </div>
+      </div>
+    </a>
+  </div>
+
+</div>
+
+<div class="row mt-5">
+  <div class="col-md-10 offset-md-1">
+    <div class="card shadow-sm">
+      <div class="card-body">
+        <h5 class="mb-3">About This System</h5>
+        <p>
+          This Smart Bus System provides an interactive and convenient way for users to check bus routes,
+          plot them on a map, and track buses in real time. The admin panel helps manage routes, buses,
+          and live locations. AI is used to predict ETA based on distance, speed, and traffic level.
+        </p>
+        <p class="small text-muted">
+          Use the quick action buttons above to navigate through the system.
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}

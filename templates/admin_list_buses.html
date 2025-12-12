@@ -1,0 +1,10 @@
+<!doctype html>
+<h2>All Buses</h2>
+<a href="{{ url_for('admin.add_bus') }}">Add new bus</a>
+<ul>
+  {% for bus in buses %}
+    <li>{{ bus.bus_number }} — {{ bus.driver_name or 'N/A' }} — capacity: {{ bus.capacity or 'N/A' }}</li>
+  {% else %}
+    <li>No buses yet</li>
+  {% endfor %}
+</ul>
